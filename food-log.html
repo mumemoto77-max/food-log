@@ -1,1 +1,65 @@
-食事ログ食事ログ送信画像を選択しました。送信ボタンを押してください。送信中送信成功！送信失敗エラー
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>食事ログ</title>
+<style>
+  body { font-family: sans-serif; display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 100vh; margin: 0; background: #f5f5f5; }
+  h1 { font-size: 1.4em; color: #333; }
+  #preview { width: 280px; height: 280px; object-fit: cover; border-radius: 12px; display: none; margin: 16px 0; border: 2px solid #ddd; }
+  input[type="file"] { display: none; }
+  .btn { padding: 14px 32px; font-size: 1.1em; border: none; border-radius: 10px; cursor: pointer; margin: 8px; width: 240px; }
+  #selectBtn { background: #4CAF50; color: white; }
+  #sendBtn { background: #2196F3; color: white; display: none; }
+  #status { margin-top: 16px; font-size: 1em; color: #555; text-align: center; }
+</style>
+</head>
+<body>
+<h1>🍽 食事ログ</h1>
+<img id="preview" src="" alt="プレビュー">
+<button class="btn" id="selectBtn" onclick="document.getElementById('fileInput').click()">📷 写真を選ぶ</button>
+<input type="file" id="fileInput" accept="image/*">
+<button class="btn" id="sendBtn" onclick="sendImage()">📤 送信する</button>
+<div id="status"></div>
+<script>
+const WEBHOOK_URL = "https://hook.eu1.make.com/q48bzvvts42dtktbopotrtywzz5f9q0a";
+let base64Data = "";
+document.getElementById("fileInput").addEventListener("change", function(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = function(event) {
+    const dataUrl = event.target.result;
+    const preview = document.getElementById("preview");
+    preview.src = dataUrl;
+    preview.style.display = "block";
+    base64Data = dataUrl.split(",")[1];
+    document.getElementById("sendBtn").style.display = "block";
+    document.getElementById("status").textContent = "写真が選択されました。送信ボタンを押してください。";
+  };
+  reader.readAsDataURL(file);
+});
+async function sendImage() {
+  if (!base64Data) return;
+  document.getElementById("status").textContent = "送信中...";
+  document.getElementById("sendBtn").disabled = true;
+  try {
+    const response = await fetch(WEBHOOK_URL, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ imageData: base64Data })
+    });
+    if (response.ok) {
+      document.getElementById("status").textContent = "✅ 送信完了！Notionを確認してください。";
+    } else {
+      document.getElementById("status").textContent = "❌ エラー: " + response.status;
+    }
+  } catch (err) {
+    document.getElementById("status").textContent = "❌ 送信失敗: " + err.message;
+  }
+  document.getElementById("sendBtn").disabled = false;
+}
+</script>
+</body>
+</html>
